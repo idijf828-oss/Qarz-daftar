@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Qarz Daftari — Apteka</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --ink:#16241d;
+    --paper:#eef1ec;
+    --paper-2:#ffffff;
+    --pine:#1f4b3f;
+    --pine-2:#2e6350;
+    --sage:#dbe6df;
+    --clay:#b8524a;
+    --clay-soft:#f3e2e0;
+    --line:#c7d1cb;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%; margin:0; padding:0; overflow:hidden;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans',sans-serif;
+  }
+  .app{
+    display:flex; flex-direction:column;
+    height:100%; max-width:640px; margin:0 auto;
+    position:relative;
+  }
+
+  .header{
+    background:var(--pine); color:#fff;
+    padding:12px 14px 10px; flex:none;
+    position:relative; overflow:hidden;
+  }
+  .header::after{
+    content:""; position:absolute; right:-24px; top:-24px;
+    width:90px; height:90px; border-radius:50%;
+    background:var(--pine-2); opacity:.5;
+  }
+  .brand{display:flex; align-items:center; gap:8px; position:relative; z-index:1;}
+  .cross{width:20px; height:20px; flex:none; position:relative;}
+  .cross::before,.cross::after{content:""; position:absolute; background:#fff; border-radius:2px;}
+  .cross::before{width:100%; height:32%; top:34%; left:0;}
+  .cross::after{width:32%; height:100%; left:34%; top:0;}
+  .brand h1{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-size:16px; font-weight:700; margin:0; letter-spacing:.2px;
+  }
+  .stats{display:flex; gap:8px; margin-top:9px; position:relative; z-index:1;}
+  .stat{
+    background:rgba(255,255,255,.13); border:1px solid rgba(255,255,255,.22);
+    border-radius:8px; padding:6px 10px; flex:1; min-width:0;
+  }
+  .stat small{font-size:9.5px; opacity:.8; display:block; letter-spacing:.2px; white-space:nowrap;}
+  .stat b{font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:600; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+
+  .toolbar{
+    display:flex; gap:6px; padding:8px 12px; flex:none; background:var(--paper);
+  }
+  .toolbar input{flex:1; min-width:0;}
+  input, textarea{
+    border:1px solid var(--line); border-radius:8px; padding:8px 9px;
+    font-size:13px; font-family:'IBM Plex Sans',sans-serif;
+    background:#fbfcfb; color:var(--ink); width:100%;
+  }
+  input:focus, textarea:focus{outline:2px solid var(--pine-2); outline-offset:1px;}
+  .chip{
+    border:1px solid var(--line); background:#fff; border-radius:20px;
+    padding:0 11px; font-size:11.5px; font-weight:500; cursor:pointer; color:#5b6a62;
+    white-space:nowrap; display:flex; align-items:center; flex:none;
+  }
+  .chip.active{background:var(--pine); border-color:var(--pine); color:#fff;}
+  .filters{display:flex; gap:5px; flex:none;}
+
+  .roll{
+    flex:1; min-height:0; overflow-y:auto;
+    background:var(--paper-2); margin:0 12px 12px; border-radius:12px;
+    box-shadow:0 4px 14px rgba(22,36,29,.06);
+  }
+  .entry{
+    display:flex; gap:9px; padding:10px 12px;
+    border-bottom:1px dashed var(--line); align-items:flex-start;
+  }
+  .entry:last-child{border-bottom:none;}
+  .entry.paid{opacity:.55;}
+  .rx{
+    font-family:'IBM Plex Sans Condensed',sans-serif; font-weight:700; font-size:13px;
+    color:var(--pine); background:var(--sage); width:24px; height:24px; border-radius:6px;
+    display:flex; align-items:center; justify-content:center; flex:none; margin-top:1px;
+  }
+  .entry.paid .rx{background:#e6e6e2; color:#8b968f;}
+  .entry-main{flex:1; min-width:0;}
+  .entry-top{display:flex; justify-content:space-between; gap:6px; align-items:baseline;}
+  .entry-name{font-weight:600; font-size:13.5px;}
+  .entry-amount{font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:13.5px; color:var(--clay); white-space:nowrap;}
+  .entry.paid .entry-amount{color:#8b968f; text-decoration:line-through;}
+  .entry-meta{font-size:10.5px; color:#6c7a72; margin-top:1px;}
+  .entry-note{font-size:11.5px; color:#3d4a43; margin-top:3px;}
+  .entry-actions{display:flex; gap:5px; margin-top:6px;}
+  .mini-btn{
+    border:1px solid var(--line); background:#fff; border-radius:6px;
+    padding:4px 8px; font-size:10.5px; font-weight:600; cursor:pointer; color:var(--pine);
+  }
+  .mini-btn.pay{border-color:var(--pine);}
+  .mini-btn.del{color:var(--clay); border-color:var(--clay-soft);}
+  .empty{text-align:center; padding:30px 16px; color:#7c8880; font-size:13px;}
+  .empty .rx{margin:0 auto 10px; width:36px; height:36px; font-size:16px;}
+  .status{text-align:center; font-size:11px; color:#7c8880; padding:6px 0 0;}
+
+  .fab{
+    position:absolute; right:16px; bottom:16px; z-index:5;
+    width:52px; height:52px; border-radius:50%; border:none;
+    background:var(--clay); color:#fff; font-size:26px; line-height:1;
+    box-shadow:0 6px 16px rgba(184,82,74,.4); cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .fab:hover{background:#a3453e;}
+
+  .modal-backdrop{
+    position:absolute; inset:0; background:rgba(22,36,29,.45);
+    display:none; align-items:flex-end; z-index:10;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal{
+    background:var(--paper-2); width:100%; border-radius:16px 16px 0 0;
+    padding:16px; max-height:88%; overflow-y:auto;
+  }
+  .modal-title{
+    font-family:'IBM Plex Sans Condensed',sans-serif; font-weight:600; font-size:13px;
+    letter-spacing:.5px; text-transform:uppercase; color:var(--pine); margin:0 0 12px;
+  }
+  .field{display:flex; flex-direction:column; gap:4px; margin-bottom:10px;}
+  label{font-size:11px; color:#5b6a62; font-weight:500;}
+  textarea{resize:vertical; min-height:38px;}
+  .amount-input{font-family:'IBM Plex Mono',monospace;}
+  .modal-actions{display:flex; gap:8px; margin-top:6px;}
+  .btn{border:none; border-radius:8px; padding:11px 16px; font-size:14px; font-weight:600; cursor:pointer; font-family:'IBM Plex Sans',sans-serif;}
+  .btn-primary{background:var(--pine); color:#fff; flex:1;}
+  .btn-primary:hover{background:var(--pine-2);}
+  .btn-cancel{background:#e9ede9; color:#5b6a62;}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="brand">
+      <div class="cross"></div>
+      <h1>Qarz Daftari — Apteka</h1>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Jami qarz</small><b id="sumTotal">0</b></div>
+      <div class="stat"><small>To'lanmagan</small><b id="sumUnpaid">0</b></div>
+      <div class="stat"><small>Mijozlar</small><b id="sumCount">0</b></div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input id="search" type="text" placeholder="Qidirish...">
+    <div class="filters">
+      <div class="chip active" data-filter="all">Barchasi</div>
+      <div class="chip" data-filter="unpaid">To'lanmagan</div>
+      <div class="chip" data-filter="paid">To'langan</div>
+    </div>
+  </div>
+
+  <div class="roll" id="roll"></div>
+  <div class="status" id="status"></div>
+
+  <button class="fab" id="fabBtn" aria-label="Yangi qarz qo'shish">+</button>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <p class="modal-title">Yangi qarz qo'shish</p>
+
+      <div class="field">
+        <label>Mijoz ismi *</label>
+        <input id="fName" type="text" placeholder="Masalan: Aziza opa">
+      </div>
+
+      <div class="field">
+        <label>Qarz summasi (so'm) *</label>
+        <input id="fAmount" class="amount-input" type="number" min="0" placeholder="150000">
+      </div>
+
+      <div class="field">
+        <label>Telefon raqami</label>
+        <input id="fPhone" type="tel" placeholder="+998 90 123 45 67">
+      </div>
+
+      <div class="field">
+        <label>Nima olgani</label>
+        <textarea id="fNote" placeholder="Masalan: 2 quti antibiotik, 1 termometr"></textarea>
+      </div>
+
+      <div class="field">
+        <label>Qarz olingan sana</label>
+        <input id="fDate" type="date">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-cancel" id="cancelBtn">Bekor qilish</button>
+        <button class="btn btn-primary" id="addBtn">Saqlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const els = {
+  name: document.getElementById('fName'),
+  phone: document.getElementById('fPhone'),
+  amount: document.getElementById('fAmount'),
+  date: document.getElementById('fDate'),
+  note: document.getElementById('fNote'),
+  addBtn: document.getElementById('addBtn'),
+  cancelBtn: document.getElementById('cancelBtn'),
+  fabBtn: document.getElementById('fabBtn'),
+  modalBackdrop: document.getElementById('modalBackdrop'),
+  roll: document.getElementById('roll'),
+  search: document.getElementById('search'),
+  status: document.getElementById('status'),
+  sumTotal: document.getElementById('sumTotal'),
+  sumUnpaid: document.getElementById('sumUnpaid'),
+  sumCount: document.getElementById('sumCount'),
+};
+
+let debts = [];
+let filter = 'all';
+let searchTerm = '';
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+
+function fmt(n){
+  return Math.round(n).toLocaleString('uz-UZ');
+}
+function fmtDate(d){
+  try{
+    const dt = new Date(d);
+    return dt.toLocaleDateString('uz-UZ', {day:'2-digit', month:'2-digit', year:'numeric'});
+  }catch(e){ return d; }
+}
+
+function openModal(){
+  els.date.value = todayStr();
+  els.modalBackdrop.classList.add('open');
+  els.name.focus();
+}
+function closeModal(){
+  els.modalBackdrop.classList.remove('open');
+  els.name.value = '';
+  els.phone.value = '';
+  els.amount.value = '';
+  els.note.value = '';
+}
+
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const cloud = tg && tg.CloudStorage ? tg.CloudStorage : null;
+
+if(tg){
+  tg.ready();
+  tg.expand();
+  try{ tg.setHeaderColor('#1f4b3f'); }catch(e){}
+  try{ tg.setBackgroundColor('#eef1ec'); }catch(e){}
+}
+
+function cget(keys){
+  return new Promise((resolve) => {
+    cloud.getItems(keys, (err, items) => resolve(err ? {} : items));
+  });
+}
+function ckeys(){
+  return new Promise((resolve) => {
+    cloud.getKeys((err, keys) => resolve(err ? [] : keys));
+  });
+}
+function cset(key, value){
+  return new Promise((resolve) => {
+    cloud.setItem(key, value, (err, ok) => resolve(!err && ok));
+  });
+}
+function cremove(key){
+  return new Promise((resolve) => {
+    cloud.removeItem(key, (err, ok) => resolve(!err && ok));
+  });
+}
+
+async function loadDebts(){
+  if(!cloud){
+    els.status.textContent = "Telegram tashqarisida ochilgan — ma'lumot vaqtinchalik saqlanadi.";
+    render();
+    return;
+  }
+  els.status.textContent = 'Yuklanmoqda...';
+  try{
+    const allKeys = await ckeys();
+    const debtKeys = allKeys.filter(k => k.startsWith('debt:'));
+    if(debtKeys.length === 0){
+      debts = [];
+    } else {
+      const items = await cget(debtKeys);
+      debts = Object.values(items).filter(Boolean).map(v => JSON.parse(v));
+      debts.sort((a,b) => (b.id > a.id ? 1 : -1));
+    }
+  }catch(e){
+    debts = [];
+    els.status.textContent = "Yuklashda xatolik yuz berdi.";
+  }
+  if(cloud) els.status.textContent = '';
+  render();
+}
+
+async function saveDebt(entry){
+  if(!cloud) return true;
+  const ok = await cset('debt:' + entry.id, JSON.stringify(entry));
+  if(!ok) els.status.textContent = "Saqlashda xatolik. Qayta urinib ko'ring.";
+  return ok;
+}
+
+async function removeDebtFromStorage(id){
+  if(!cloud) return true;
+  return await cremove('debt:' + id);
+}
+
+async function addDebt(){
+  const name = els.name.value.trim();
+  const amount = parseFloat(els.amount.value);
+  if(!name){
+    els.name.focus();
+    return;
+  }
+  if(!amount || amount <= 0){
+    els.amount.focus();
+    return;
+  }
+  const entry = {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    name,
+    phone: els.phone.value.trim(),
+    amount,
+    date: els.date.value || todayStr(),
+    note: els.note.value.trim(),
+    paid: false,
+    paidDate: null,
+  };
+  debts.unshift(entry);
+  await saveDebt(entry);
+  closeModal();
+  render();
+}
+
+async function togglePaid(id){
+  const d = debts.find(x => x.id === id);
+  if(!d) return;
+  d.paid = !d.paid;
+  d.paidDate = d.paid ? todayStr() : null;
+  await saveDebt(d);
+  render();
+}
+
+async function deleteDebt(id){
+  debts = debts.filter(x => x.id !== id);
+  await removeDebtFromStorage(id);
+  render();
+}
+
+function escapeHtml(s){
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function render(){
+  let list = debts.slice();
+  if(filter === 'unpaid') list = list.filter(d => !d.paid);
+  if(filter === 'paid') list = list.filter(d => d.paid);
+  if(searchTerm) list = list.filter(d => d.name.toLowerCase().includes(searchTerm.toLowerCase()));
+
+  const total = debts.reduce((s,d) => s + d.amount, 0);
+  const unpaid = debts.filter(d => !d.paid).reduce((s,d) => s + d.amount, 0);
+  els.sumTotal.textContent = fmt(total);
+  els.sumUnpaid.textContent = fmt(unpaid);
+  els.sumCount.textContent = new Set(debts.map(d => d.name.toLowerCase())).size;
+
+  if(list.length === 0){
+    els.roll.innerHTML = `
+      <div class="empty">
+        <div class="rx">℞</div>
+        <div>Hozircha yozuv yo'q.<br>Pastdagi + tugmasi orqali qo'shing.</div>
+      </div>`;
+    return;
+  }
+
+  els.roll.innerHTML = list.map(d => `
+    <div class="entry ${d.paid ? 'paid' : ''}">
+      <div class="rx">℞</div>
+      <div class="entry-main">
+        <div class="entry-top">
+          <div class="entry-name">${escapeHtml(d.name)}</div>
+          <div class="entry-amount">${fmt(d.amount)} so'm</div>
+        </div>
+        <div class="entry-meta">${fmtDate(d.date)}${d.phone ? ' · ' + escapeHtml(d.phone) : ''}${d.paid ? " · to'landi " + fmtDate(d.paidDate) : ''}</div>
+        ${d.note ? `<div class="entry-note">${escapeHtml(d.note)}</div>` : ''}
+        <div class="entry-actions">
+          <button class="mini-btn pay" onclick="togglePaid('${d.id}')">${d.paid ? 'Qaytarish' : "To'landi"}</button>
+          <button class="mini-btn del" onclick="deleteDebt('${d.id}')">O'chirish</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+els.fabBtn.addEventListener('click', openModal);
+els.cancelBtn.addEventListener('click', closeModal);
+els.addBtn.addEventListener('click', addDebt);
+els.modalBackdrop.addEventListener('click', (e) => {
+  if(e.target === els.modalBackdrop) closeModal();
+});
+els.search.addEventListener('input', e => { searchTerm = e.target.value; render(); });
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    filter = chip.dataset.filter;
+    render();
+  });
+});
+
+loadDebts();
+</script>
+</body>
+</html>
